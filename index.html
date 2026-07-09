@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESCONBOL · Plan de Llamadas</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;700&family=Source+Sans+3:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:            #14181A;
+    --panel:         #1B2124;
+    --panel-2:       #222A2D;
+    --line:          #333E41;
+    --ink:           #ECE8DD;
+    --ink-dim:       #8FA09A;
+    --olive:         #7A8B57;
+    --olive-dim:     #4F5B3C;
+    --amber:         #D9A441;
+    --signal:        #4FAE72;
+    --alert:         #B5533C;
+    --radius: 3px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Source Sans 3',sans-serif;}
+  .display{font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.04em;}
+  .mono{font-family:'Roboto Mono',monospace;}
+
+  #app{min-height:100vh;}
+
+  /* ---- top bar ---- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 22px;border-bottom:1px solid var(--line);
+    background:
+      repeating-linear-gradient(135deg, rgba(122,139,87,0.06) 0 2px, transparent 2px 14px),
+      var(--panel);
+  }
+  .topbar .unit{
+    font-family:'Oswald',sans-serif;font-weight:600;letter-spacing:.08em;font-size:14px;
+    color:var(--ink-dim);text-transform:uppercase;
+  }
+  .topbar .title{
+    font-family:'Oswald',sans-serif;font-weight:700;font-size:20px;letter-spacing:.03em;
+    color:var(--ink);text-transform:uppercase;
+  }
+  .topbar .badge{
+    font-family:'Roboto Mono',monospace;font-size:11px;padding:4px 9px;border:1px solid var(--olive);
+    color:var(--olive);border-radius:2px;letter-spacing:.05em;
+  }
+
+  .wrap{max-width:1080px;margin:0 auto;padding:26px 22px 60px;}
+
+  /* ---- nav pills ---- */
+  .nav{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
+  .nav button{
+    font-family:'Oswald',sans-serif;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;
+    background:transparent;border:1px solid var(--line);color:var(--ink-dim);
+    padding:8px 14px;border-radius:2px;cursor:pointer;transition:.15s;
+  }
+  .nav button:hover{border-color:var(--olive);color:var(--ink);}
+  .nav button.active{background:var(--olive-dim);border-color:var(--olive);color:var(--ink);}
+
+  h2.section-title{
+    font-family:'Oswald',sans-serif;font-weight:600;font-size:15px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--amber);margin:0 0 14px;
+    padding-bottom:8px;border-bottom:1px solid var(--line);
+  }
+
+  /* ---- personal card view ---- */
+  .idcard{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;margin-bottom:22px;position:relative;overflow:hidden;
+  }
+  .idcard::before{
+    content:'';position:absolute;top:0;left:0;width:5px;height:100%;background:var(--olive);
+  }
+  .idcard .grado{color:var(--ink-dim);font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-family:'Roboto Mono',monospace;}
+  .idcard .nombre{font-family:'Oswald',sans-serif;font-weight:700;font-size:26px;margin:2px 0 4px;text-transform:uppercase;}
+  .idcard .cargo{color:var(--olive);font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
+
+  .rolebar{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+  .rolebar span{
+    font-family:'Roboto Mono',monospace;font-size:11px;padding:5px 10px;border-radius:2px;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--ink-dim);letter-spacing:.04em;
+  }
+
+  .block{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:16px;}
+  .block h3{
+    margin:0 0 12px;font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--ink-dim);
+  }
+
+  .contact-row{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:11px 0;border-bottom:1px solid var(--line);
+  }
+  .contact-row:last-child{border-bottom:none;}
+  .contact-info .cn{font-weight:600;font-size:15px;}
+  .contact-info .cp{font-family:'Roboto Mono',monospace;font-size:13px;color:var(--ink-dim);margin-top:2px;}
+  .status-btns{display:flex;gap:6px;}
+  .status-btns button{
+    font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:.03em;padding:7px 10px;border-radius:2px;
+    border:1px solid var(--line);background:transparent;color:var(--ink-dim);cursor:pointer;transition:.15s;
+  }
+  .status-btns button.ok.selected{background:var(--signal);border-color:var(--signal);color:#0d1a12;}
+  .status-btns button.no.selected{background:var(--alert);border-color:var(--alert);color:#1c0f0b;}
+  .status-btns button:hover{border-color:var(--ink-dim);}
+
+  .script-box{
+    background:var(--panel-2);border-left:3px solid var(--amber);padding:14px 16px;
+    font-size:14px;line-height:1.55;border-radius:2px;color:var(--ink);
+  }
+  .script-box .lbl{color:var(--amber);font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:6px;}
+
+  .progress-wrap{display:flex;align-items:center;gap:12px;margin-top:4px;}
+  .progress-track{flex:1;height:8px;background:var(--panel-2);border-radius:4px;overflow:hidden;border:1px solid var(--line);}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--olive),var(--signal));transition:width .3s;}
+  .progress-num{font-family:'Roboto Mono',monospace;font-size:13px;color:var(--ink-dim);white-space:nowrap;}
+
+  .report-btn{
+    margin-top:16px;width:100%;font-family:'Oswald',sans-serif;font-weight:600;letter-spacing:.05em;
+    text-transform:uppercase;font-size:14px;padding:13px;border-radius:2px;border:none;
+    background:var(--olive);color:#101410;cursor:pointer;transition:.15s;
+  }
+  .report-btn:hover{background:#8b9e64;}
+  .report-btn:disabled{background:var(--line);color:var(--ink-dim);cursor:default;}
+  .report-sent{
+    margin-top:10px;font-family:'Roboto Mono',monospace;font-size:12px;color:var(--signal);text-align:center;
+  }
+
+  /* ---- directory / dashboard ---- */
+  .tree{display:flex;flex-direction:column;gap:6px;}
+  .tree-node{
+    display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);
+    border:1px solid var(--line);border-radius:2px;
+  }
+  .tree-node.lvl-0{border-left:4px solid var(--amber);}
+  .tree-node.lvl-1{border-left:4px solid var(--olive);margin-left:22px;}
+  .tree-node.lvl-2{border-left:4px solid var(--line);margin-left:44px;}
+  .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:var(--ink-dim);}
+  .dot.ok{background:var(--signal);box-shadow:0 0 8px var(--signal);}
+  .dot.no{background:var(--alert);}
+  .tree-node .tn{font-weight:600;font-size:14px;}
+  .tree-node .tc{color:var(--ink-dim);font-size:12px;margin-left:auto;font-family:'Roboto Mono',monospace;}
+
+  table.dir{width:100%;border-collapse:collapse;font-size:13.5px;}
+  table.dir th{
+    text-align:left;font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--ink-dim);border-bottom:1px solid var(--line);padding:8px 10px;
+  }
+  table.dir td{padding:9px 10px;border-bottom:1px solid var(--line);}
+  table.dir tr:hover td{background:var(--panel-2);}
+  .pill{font-family:'Roboto Mono',monospace;font-size:10.5px;padding:3px 8px;border-radius:10px;border:1px solid var(--line);color:var(--ink-dim);}
+
+  /* ---- printable cards ---- */
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:0;overflow:hidden;
+    position:relative;
+  }
+  .card .top{
+    background:linear-gradient(135deg,var(--olive-dim),var(--panel-2));padding:12px 14px;
+    display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed var(--line);
+  }
+  .card .top .unitname{font-family:'Oswald',sans-serif;font-size:10.5px;letter-spacing:.08em;color:var(--ink-dim);text-transform:uppercase;}
+  .card .top .idn{font-family:'Roboto Mono',monospace;font-size:10.5px;color:var(--amber);}
+  .card .body{display:flex;gap:14px;padding:16px;align-items:center;}
+  .card .qr{background:#fff;padding:6px;border-radius:3px;flex-shrink:0;}
+  .card .qr canvas, .card .qr img{display:block;}
+  .card .who .nm{font-family:'Oswald',sans-serif;font-weight:700;font-size:16px;text-transform:uppercase;line-height:1.2;}
+  .card .who .gr{font-size:11px;color:var(--ink-dim);font-family:'Roboto Mono',monospace;margin-top:3px;}
+  .card .who .cg{font-size:12px;color:var(--olive);font-weight:600;margin-top:6px;text-transform:uppercase;}
+
+  .note{
+    font-size:13px;color:var(--ink-dim);line-height:1.6;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px 18px;margin-bottom:20px;
+  }
+  .note b{color:var(--amber);}
+  .note code{font-family:'Roboto Mono',monospace;background:var(--panel-2);padding:1px 5px;border-radius:2px;}
+
+  @media print{
+    .topbar,.nav,.note,.no-print{display:none !important;}
+    body{background:#fff;color:#000;}
+    .cards-grid{gap:10px;}
+    .card{border:1px solid #999;break-inside:avoid;}
+  }
+
+  @media (max-width:600px){
+    .idcard .nombre{font-size:21px;}
+    .contact-row{flex-direction:column;align-items:flex-start;gap:8px;}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   DATOS DE EJEMPLO — REEMPLAZAR CON EL PERSONAL REAL DE ESCONBOL
+   Estructura mixta: Oficial de Servicio (Nivel 0) activa a los
+   Jefes de Sección/Compañía (Nivel 1); cada uno activa a sus
+   instructores (Nivel 2).
+   ============================================================ */
+const PEOPLE = [
+  { id:"of-servicio", nivel:0, grado:"Of. de Guardia", nombre:"Comandante de Guardia (turno)", cargo:"Activador del Plan TARAIRI", tel:"", telAlt:"", reportaA:null, pin:"1000", llamaA:["joseenriquecab", "josueivanmarza", "deimarpomaquis", "albernaassonca", "innersilvestre", "carlosedgarmor"] },
+  { id:"joseenriquecab", nivel:1, grado:"Sbtte. Inf.", nombre:"José Enrique Caballero Velarde", cargo:"Cadena ROJO · Nº1", tel:"72225427", telAlt:"", reportaA:"of-servicio", pin:"5427", llamaA:["magincamachoca"] },
+  { id:"magincamachoca", nivel:2, grado:"Tte. Cab.", nombre:"Magin Camacho Castellon", cargo:"Cadena ROJO · Nº2", tel:"72046001", telAlt:"", reportaA:"joseenriquecab", pin:"6001", llamaA:["sbttellampa"] },
+  { id:"sbttellampa", nivel:3, grado:"SBTTE. LLAMPA", nombre:"(VERIFICAR DATO)", cargo:"Cadena ROJO · Nº3", tel:"72425310", telAlt:"", reportaA:"magincamachoca", pin:"5310", llamaA:["eliassejasmeji"] },
+  { id:"eliassejasmeji", nivel:4, grado:"Sbtte. Inf.", nombre:"Elias Sejas Mejia", cargo:"Cadena ROJO · Nº4", tel:"62573168", telAlt:"", reportaA:"sbttellampa", pin:"3168", llamaA:["dannijhomarbla"] },
+  { id:"dannijhomarbla", nivel:5, grado:"Sbtte. Inf.", nombre:"Danni Jhomar Blanco Zambrana", cargo:"Cadena ROJO · Nº5", tel:"72907661", telAlt:"", reportaA:"eliassejasmeji", pin:"7661", llamaA:["sbtteterrazas"] },
+  { id:"sbtteterrazas", nivel:6, grado:"SBTTE. TERRAZAS", nombre:"(VERIFICAR DATO)", cargo:"Cadena ROJO · Nº6", tel:"COMPLETAR", telAlt:"", reportaA:"dannijhomarbla", pin:"0000", llamaA:["jorgejhamilill"] },
+  { id:"jorgejhamilill", nivel:7, grado:"Sbtte. Inf.", nombre:"Jorge Jhamil Illanes Balderrama", cargo:"Cadena ROJO · Nº7", tel:"774410197", telAlt:"", reportaA:"sbtteterrazas", pin:"0197", llamaA:["jhonkevinpardo"] },
+  { id:"jhonkevinpardo", nivel:8, grado:"Sgto. Incl. Com.", nombre:"Jhon Kevin Pardo Terrazas", cargo:"Cadena ROJO · Nº8", tel:"71727469", telAlt:"", reportaA:"jorgejhamilill", pin:"7469", llamaA:["miltonclarosva"] },
+  { id:"miltonclarosva", nivel:9, grado:"Sgto. Incl. Inf.", nombre:"Milton Claros Vargas", cargo:"Cadena ROJO · Nº9", tel:"67548009", telAlt:"", reportaA:"jhonkevinpardo", pin:"8009", llamaA:["willycanavirih"] },
+  { id:"willycanavirih", nivel:10, grado:"E.C. Tec. V", nombre:"Willy Canaviri Huanca", cargo:"Cadena ROJO · Nº10", tel:"72989528", telAlt:"", reportaA:"miltonclarosva", pin:"9528", llamaA:["abelferreiraro"] },
+  { id:"abelferreiraro", nivel:11, grado:"E.C. Apad. I", nombre:"Abel Ferreira Rodríguez", cargo:"Cadena ROJO · Nº11", tel:"74531615", telAlt:"", reportaA:"willycanavirih", pin:"1615", llamaA:["raulerickmonte"] },
+  { id:"raulerickmonte", nivel:12, grado:"Tte. Cab.", nombre:"Raul Erick Montero Rocha", cargo:"Cadena ROJO · Nº12", tel:"73703284", telAlt:"", reportaA:"abelferreiraro", pin:"3284", llamaA:["sofvega"] },
+  { id:"sofvega", nivel:13, grado:"SOF. VEGA", nombre:"(VERIFICAR DATO)", cargo:"Cadena ROJO · Nº13", tel:"71297810", telAlt:"", reportaA:"raulerickmonte", pin:"7810", llamaA:["raulerickmonte2"] },
+  { id:"raulerickmonte2", nivel:14, grado:"Tte. Cab.", nombre:"Raul Erick Montero Rocha", cargo:"Cadena ROJO · Nº14", tel:"73703284", telAlt:"", reportaA:"sofvega", pin:"3284", llamaA:["sgtomamanib"] },
+  { id:"sgtomamanib", nivel:15, grado:"SGTO. MAMANI B.", nombre:"(VERIFICAR DATO)", cargo:"Cadena ROJO · Nº15", tel:"71297810", telAlt:"", reportaA:"raulerickmonte2", pin:"7810", llamaA:[] },
+  { id:"josueivanmarza", nivel:1, grado:"Sbtte. Inf.", nombre:"Josue Ivan Marzana Mamani", cargo:"Cadena AMARILLO · Nº1", tel:"68095350", telAlt:"", reportaA:"of-servicio", pin:"5350", llamaA:["luciogrovergal"] },
+  { id:"luciogrovergal", nivel:2, grado:"Sbtte. Art.", nombre:"Lucio Grover Gallardo Ordoñez", cargo:"Cadena AMARILLO · Nº2", tel:"68280570", telAlt:"", reportaA:"josueivanmarza", pin:"0570", llamaA:["gilmarjoseorel"] },
+  { id:"gilmarjoseorel", nivel:3, grado:"Sbtte. Cab.", nombre:"Gilmar Jose Orellana Ojeda", cargo:"Cadena AMARILLO · Nº3", tel:"67332991", telAlt:"", reportaA:"luciogrovergal", pin:"2991", llamaA:["veimarvelizfer"] },
+  { id:"veimarvelizfer", nivel:4, grado:"Sbtte. Inf.", nombre:"Veimar Veliz Ferrufino", cargo:"Cadena AMARILLO · Nº4", tel:"62582443", telAlt:"", reportaA:"gilmarjoseorel", pin:"2443", llamaA:["adainabelmaman"] },
+  { id:"adainabelmaman", nivel:5, grado:"Sbtte. Com.", nombre:"Adain Abel Mamani Mamani", cargo:"Cadena AMARILLO · Nº5", tel:"72303610", telAlt:"", reportaA:"veimarvelizfer", pin:"3610", llamaA:["miltonclarosva2"] },
+  { id:"miltonclarosva2", nivel:6, grado:"Sgto. Incl. Inf.", nombre:"Milton Claros Vargas", cargo:"Cadena AMARILLO · Nº6", tel:"67548009", telAlt:"", reportaA:"adainabelmaman", pin:"8009", llamaA:["nainvargascond"] },
+  { id:"nainvargascond", nivel:7, grado:"Sgto. 1ro. San.", nombre:"Nain Vargas Condori", cargo:"Cadena AMARILLO · Nº7", tel:"71737243", telAlt:"", reportaA:"miltonclarosva2", pin:"7243", llamaA:["pablocesaralco"] },
+  { id:"pablocesaralco", nivel:8, grado:"Tcnl. Capellan", nombre:"Pablo Cesar Alcoba Miranda", cargo:"Cadena AMARILLO · Nº8", tel:"71199416", telAlt:"", reportaA:"nainvargascond", pin:"9416", llamaA:["moisesmendezlo"] },
+  { id:"moisesmendezlo", nivel:9, grado:"E.C. Tec. V", nombre:"Moisés Méndez López", cargo:"Cadena AMARILLO · Nº9", tel:"68702921", telAlt:"", reportaA:"pablocesaralco", pin:"2921", llamaA:["ivaneriksonfer"] },
+  { id:"ivaneriksonfer", nivel:10, grado:"E.C. Apad. IV", nombre:"Ivan Erikson Ferreira Mercado", cargo:"Cadena AMARILLO · Nº10", tel:"67371176", telAlt:"", reportaA:"moisesmendezlo", pin:"1176", llamaA:["mariosalomonva"] },
+  { id:"mariosalomonva", nivel:11, grado:"Sof. My. DEPSS.", nombre:"Mario Salomón Valeriano Paja", cargo:"Cadena AMARILLO · Nº11", tel:"71869746", telAlt:"", reportaA:"ivaneriksonfer", pin:"9746", llamaA:["franklincolque"] },
+  { id:"franklincolque", nivel:12, grado:"Sof. 2do. DEPSS.", nombre:"Franklin Colque Mendoza", cargo:"Cadena AMARILLO · Nº12", tel:"71526870", telAlt:"", reportaA:"mariosalomonva", pin:"6870", llamaA:["mariosalomonva2"] },
+  { id:"mariosalomonva2", nivel:13, grado:"Sof. My. DEPSS.", nombre:"Mario Salomón Valeriano Paja", cargo:"Cadena AMARILLO · Nº13", tel:"71869746", telAlt:"", reportaA:"franklincolque", pin:"9746", llamaA:["sbtteterrazas2"] },
+  { id:"sbtteterrazas2", nivel:14, grado:"SBTTE. TERRAZAS", nombre:"(VERIFICAR DATO)", cargo:"Cadena AMARILLO · Nº14", tel:"COMPLETAR", telAlt:"", reportaA:"mariosalomonva2", pin:"0000", llamaA:[] },
+  { id:"deimarpomaquis", nivel:1, grado:"Sbtte. Inf.", nombre:"Deimar Poma Quispe", cargo:"Cadena VERDE · Nº1", tel:"72038178", telAlt:"", reportaA:"of-servicio", pin:"8178", llamaA:["maxtorricopard"] },
+  { id:"maxtorricopard", nivel:2, grado:"Sbtte. Inf.", nombre:"Max Torrico Pardo", cargo:"Cadena VERDE · Nº2", tel:"71565554", telAlt:"", reportaA:"deimarpomaquis", pin:"5554", llamaA:["luisfernandoma"] },
+  { id:"luisfernandoma", nivel:3, grado:"Sbtte. Inf.", nombre:"Luis Fernando Mamani Bautista", cargo:"Cadena VERDE · Nº3", tel:"74209791", telAlt:"", reportaA:"maxtorricopard", pin:"9791", llamaA:["joseantoniotej"] },
+  { id:"joseantoniotej", nivel:4, grado:"Sbtte. Cab.", nombre:"José Antonio Tejerina Mamani", cargo:"Cadena VERDE · Nº4", tel:"72876324", telAlt:"", reportaA:"luisfernandoma", pin:"6324", llamaA:["rodrigomijaela"] },
+  { id:"rodrigomijaela", nivel:5, grado:"Sbtte. Cab.", nombre:"Rodrigo Mijael Arciénega Ortega", cargo:"Cadena VERDE · Nº5", tel:"71163929", telAlt:"", reportaA:"joseantoniotej", pin:"3929", llamaA:["rogerromanmart"] },
+  { id:"rogerromanmart", nivel:6, grado:"Sbtte. Cab.", nombre:"Roger Román Martínez", cargo:"Cadena VERDE · Nº6", tel:"71520708", telAlt:"", reportaA:"rodrigomijaela", pin:"0708", llamaA:["danielcoronado"] },
+  { id:"danielcoronado", nivel:7, grado:"Sgto. Incl. San.", nombre:"Daniel Coronado Rocha", cargo:"Cadena VERDE · Nº7", tel:"67403690", telAlt:"", reportaA:"rogerromanmart", pin:"3690", llamaA:["dolzsalvadoran"] },
+  { id:"dolzsalvadoran", nivel:9, grado:"E. C. Prof.II", nombre:"Dolz Salvador Ana Marlene", cargo:"Cadena VERDE · Nº9", tel:"73456720", telAlt:"", reportaA:"danielcoronado", pin:"6720", llamaA:["mariaelsaarama"] },
+  { id:"mariaelsaarama", nivel:10, grado:"E.C. Adm. IV", nombre:"Maria Elsa Aramayo", cargo:"Cadena VERDE · Nº10", tel:"73625170", telAlt:"", reportaA:"dolzsalvadoran", pin:"5170", llamaA:["romulopradaala"] },
+  { id:"romulopradaala", nivel:11, grado:"E.C. Apad. IV", nombre:"Rómulo Prada Alanes", cargo:"Cadena VERDE · Nº11", tel:"73369276", telAlt:"", reportaA:"mariaelsaarama", pin:"9276", llamaA:["efrainguillerm"] },
+  { id:"efrainguillerm", nivel:12, grado:"Sof. My. DEPSS.", nombre:"Efrain Guillermo Canaviri Canaviri", cargo:"Cadena VERDE · Nº12", tel:"73369312", telAlt:"", reportaA:"romulopradaala", pin:"9312", llamaA:["josearmandolim"] },
+  { id:"josearmandolim", nivel:13, grado:"Sgto. 2do. Mús.", nombre:"Jose Armando Lima Caracara", cargo:"Cadena VERDE · Nº13", tel:"63044565", telAlt:"", reportaA:"efrainguillerm", pin:"4565", llamaA:["luisstiventerr"] },
+  { id:"luisstiventerr", nivel:14, grado:"Sbtte. Inf.", nombre:"Luis Stiven Terrazas Saavedra", cargo:"Cadena VERDE · Nº14", tel:"72737428", telAlt:"", reportaA:"josearmandolim", pin:"7428", llamaA:["josearmandolim2"] },
+  { id:"josearmandolim2", nivel:15, grado:"Sgto. 2do. Mús.", nombre:"Jose Armando Lima Caracara", cargo:"Cadena VERDE · Nº15", tel:"63044565", telAlt:"", reportaA:"luisstiventerr", pin:"4565", llamaA:[] },
+  { id:"albernaassonca", nivel:1, grado:"My. Inf.", nombre:"Alber Naasson Castro Terrazas", cargo:"Cadena BLANCO · Nº1", tel:"72227863", telAlt:"", reportaA:"of-servicio", pin:"7863", llamaA:["miguelfernando"] },
+  { id:"miguelfernando", nivel:2, grado:"Tte. Cab.", nombre:"Miguel Fernando Flores Calizaya", cargo:"Cadena BLANCO · Nº2", tel:"72986402", telAlt:"", reportaA:"albernaassonca", pin:"6402", llamaA:["kevinzuritaarn"] },
+  { id:"kevinzuritaarn", nivel:3, grado:"Tte. Inf.", nombre:"Kevin Zurita Arnez", cargo:"Cadena BLANCO · Nº3", tel:"67660419", telAlt:"", reportaA:"miguelfernando", pin:"0419", llamaA:["richardtancara"] },
+  { id:"richardtancara", nivel:4, grado:"Sbtte. Cab.", nombre:"Richard Tancara Quispe", cargo:"Cadena BLANCO · Nº4", tel:"71555488", telAlt:"", reportaA:"kevinzuritaarn", pin:"5488", llamaA:["nainvargascond2"] },
+  { id:"nainvargascond2", nivel:5, grado:"Sgto. 1ro. San.", nombre:"Nain Vargas Condori", cargo:"Cadena BLANCO · Nº5", tel:"71737243", telAlt:"", reportaA:"richardtancara", pin:"7243", llamaA:["deividjaviervi"] },
+  { id:"deividjaviervi", nivel:6, grado:"Sgto. 1ro. San.", nombre:"Deivid Javier Villalobos Diego", cargo:"Cadena BLANCO · Nº6", tel:"71742534", telAlt:"", reportaA:"nainvargascond2", pin:"2534", llamaA:["daniellluscoan"] },
+  { id:"daniellluscoan", nivel:7, grado:"Sgto. 2do. San.", nombre:"Daniel Llusco Antonio", cargo:"Cadena BLANCO · Nº7", tel:"71334441", telAlt:"", reportaA:"deividjaviervi", pin:"4441", llamaA:["renysilvaaruqu"] },
+  { id:"renysilvaaruqu", nivel:8, grado:"Sgto. 2do. Mús.", nombre:"Reny Silva Aruquipa", cargo:"Cadena BLANCO · Nº8", tel:"71906247", telAlt:"", reportaA:"daniellluscoan", pin:"6247", llamaA:["basiliovasquez"] },
+  { id:"basiliovasquez", nivel:9, grado:"E.C. Prof. IV", nombre:"Basilio Vásquez Ortiz", cargo:"Cadena BLANCO · Nº9", tel:"67694336", telAlt:"", reportaA:"renysilvaaruqu", pin:"4336", llamaA:["luisalfredomun"] },
+  { id:"luisalfredomun", nivel:10, grado:"E.C. Adm. V", nombre:"Luis Alfredo Muñoz Ortega", cargo:"Cadena BLANCO · Nº10", tel:"67379638", telAlt:"", reportaA:"basiliovasquez", pin:"9638", llamaA:["angeljoelzurat"] },
+  { id:"angeljoelzurat", nivel:11, grado:"E.C. Apad. IV", nombre:"Ángel Joel Zurate Romero", cargo:"Cadena BLANCO · Nº11", tel:"75188456", telAlt:"", reportaA:"luisalfredomun", pin:"8456", llamaA:["victorhugogonz"] },
+  { id:"victorhugogonz", nivel:12, grado:"Sof. 1ro. DEPSS.", nombre:"Victor Hugo Gonzales Fernandez", cargo:"Cadena BLANCO · Nº12", tel:"71727244", telAlt:"", reportaA:"angeljoelzurat", pin:"7244", llamaA:["brayanwilmerin"] },
+  { id:"brayanwilmerin", nivel:13, grado:"Sgto. 2do. Art.", nombre:"Brayan Wilmer Incapoma Chura", cargo:"Cadena BLANCO · Nº13", tel:"73540137", telAlt:"", reportaA:"victorhugogonz", pin:"0137", llamaA:["davidalejandro"] },
+  { id:"davidalejandro", nivel:14, grado:"Sbtte. Inf.", nombre:"David Alejandro Péndola Terrazas", cargo:"Cadena BLANCO · Nº14", tel:"71745360", telAlt:"", reportaA:"brayanwilmerin", pin:"5360", llamaA:["brayanwilmerin2"] },
+  { id:"brayanwilmerin2", nivel:15, grado:"Sgto. 2do. Art.", nombre:"Brayan Wilmer Incapoma Chura", cargo:"Cadena BLANCO · Nº15", tel:"73540137", telAlt:"", reportaA:"davidalejandro", pin:"0137", llamaA:[] },
+  { id:"innersilvestre", nivel:1, grado:"Cap. Inf.", nombre:"Inner Silvestre Silvestre", cargo:"Cadena NEGRO · Nº1", tel:"72182658", telAlt:"", reportaA:"of-servicio", pin:"2658", llamaA:["josecarloshida"] },
+  { id:"josecarloshida", nivel:2, grado:"Cap. Inf.", nombre:"José Carlos Hidalgo Carrillo", cargo:"Cadena NEGRO · Nº2", tel:"72887827", telAlt:"", reportaA:"innersilvestre", pin:"7827", llamaA:["joserodrigoroj"] },
+  { id:"joserodrigoroj", nivel:3, grado:"Tte. Cab.", nombre:"Jose Rodrigo Rojas Albarado", cargo:"Cadena NEGRO · Nº3", tel:"68440844", telAlt:"", reportaA:"josecarloshida", pin:"0844", llamaA:["cristianolguer"] },
+  { id:"cristianolguer", nivel:4, grado:"Tte. Inf.", nombre:"Cristian Olguera Arecayo", cargo:"Cadena NEGRO · Nº4", tel:"72043685", telAlt:"", reportaA:"joserodrigoroj", pin:"3685", llamaA:["ttehurtado"] },
+  { id:"ttehurtado", nivel:5, grado:"TTE. HURTADO", nombre:"(VERIFICAR DATO)", cargo:"Cadena NEGRO · Nº5", tel:"67359726", telAlt:"", reportaA:"cristianolguer", pin:"9726", llamaA:["josuebernabesa"] },
+  { id:"josuebernabesa", nivel:6, grado:"Sgto. 1ro. M.B.", nombre:"Josué Bernabé Salvatierra", cargo:"Cadena NEGRO · Nº6", tel:"68322619", telAlt:"", reportaA:"ttehurtado", pin:"2619", llamaA:["ramiromirandap"] },
+  { id:"ramiromirandap", nivel:7, grado:"Sgto. 1ro. Inf.", nombre:"Ramiro Miranda Ponce", cargo:"Cadena NEGRO · Nº7", tel:"63851889", telAlt:"", reportaA:"josuebernabesa", pin:"1889", llamaA:["luisalbertoant"] },
+  { id:"luisalbertoant", nivel:8, grado:"Sgto. 2do. Ing.", nombre:"Luis Alberto Antezana", cargo:"Cadena NEGRO · Nº8", tel:"68452975", telAlt:"", reportaA:"ramiromirandap", pin:"2975", llamaA:["jesusmarceloal"] },
+  { id:"jesusmarceloal", nivel:9, grado:"E.C. Prof. V", nombre:"Jesús Marcelo Almazán Laime", cargo:"Cadena NEGRO · Nº9", tel:"74436333", telAlt:"", reportaA:"luisalbertoant", pin:"6333", llamaA:["efrainarmandot"] },
+  { id:"efrainarmandot", nivel:10, grado:"E.C. Apad. I", nombre:"Efraín Armando Taborga López", cargo:"Cadena NEGRO · Nº10", tel:"75166914", telAlt:"", reportaA:"jesusmarceloal", pin:"6914", llamaA:["joseernestoand"] },
+  { id:"joseernestoand", nivel:11, grado:"E.C. Apad. IV", nombre:"José Ernesto Andrade Orellana", cargo:"Cadena NEGRO · Nº11", tel:"68774064", telAlt:"", reportaA:"efrainarmandot", pin:"4064", llamaA:["teodorochurata"] },
+  { id:"teodorochurata", nivel:12, grado:"Sof. 2do. DEPSS.", nombre:"Teodoro Churata Aruni", cargo:"Cadena NEGRO · Nº12", tel:"68024394", telAlt:"", reportaA:"joseernestoand", pin:"4394", llamaA:["rennystevensal"] },
+  { id:"rennystevensal", nivel:13, grado:"Sgto. Incl. Tgrafo.", nombre:"Renny Stevens Alcon Bautista", cargo:"Cadena NEGRO · Nº13", tel:"67006691", telAlt:"", reportaA:"teodorochurata", pin:"6691", llamaA:["josesamuelruiz"] },
+  { id:"josesamuelruiz", nivel:14, grado:"Sbtte. Cab.", nombre:"Jose Samuel Ruiz Checa", cargo:"Cadena NEGRO · Nº14", tel:"71876690", telAlt:"", reportaA:"rennystevensal", pin:"6690", llamaA:["rennystevensal2"] },
+  { id:"rennystevensal2", nivel:15, grado:"Sgto. Incl. Tgrafo.", nombre:"Renny Stevens Alcon Bautista", cargo:"Cadena NEGRO · Nº15", tel:"67006691", telAlt:"", reportaA:"josesamuelruiz", pin:"6691", llamaA:[] },
+  { id:"carlosedgarmor", nivel:1, grado:"Cap. Art.", nombre:"Carlos Edgar Morato Guevara", cargo:"Cadena AZUL · Nº1", tel:"71531641", telAlt:"", reportaA:"of-servicio", pin:"1641", llamaA:["beltranrodrigu"] },
+  { id:"beltranrodrigu", nivel:2, grado:"Cap. Inf.", nombre:"Beltran Rodriguez Garcia", cargo:"Cadena AZUL · Nº2", tel:"68041381", telAlt:"", reportaA:"carlosedgarmor", pin:"1381", llamaA:["cristiansarmie"] },
+  { id:"cristiansarmie", nivel:3, grado:"Sgto. 2do. Mot.", nombre:"Cristian Sarmiento Quispe", cargo:"Cadena AZUL · Nº3", tel:"71733256", telAlt:"", reportaA:"beltranrodrigu", pin:"3256", llamaA:["jhonkevinpardo2"] },
+  { id:"jhonkevinpardo2", nivel:4, grado:"Sgto. Incl. Com.", nombre:"Jhon Kevin Pardo Terrazas", cargo:"Cadena AZUL · Nº4", tel:"71727469", telAlt:"", reportaA:"cristiansarmie", pin:"7469", llamaA:["alexanderclaur"] },
+  { id:"alexanderclaur", nivel:5, grado:"Sgto. Incl. Mot.", nombre:"Alexander Claure Ajhuacho", cargo:"Cadena AZUL · Nº5", tel:"72310431", telAlt:"", reportaA:"jhonkevinpardo2", pin:"0431", llamaA:["juanbazoaltour"] },
+  { id:"juanbazoaltour", nivel:6, grado:"Sgto. Incl. Cab.", nombre:"Juan Bazoalto Urey", cargo:"Cadena AZUL · Nº6", tel:"60346178", telAlt:"", reportaA:"alexanderclaur", pin:"6178", llamaA:["sgtocardenas"] },
+  { id:"sgtocardenas", nivel:7, grado:"SGTO. CARDENAS", nombre:"(VERIFICAR DATO)", cargo:"Cadena AZUL · Nº7", tel:"71941356", telAlt:"", reportaA:"juanbazoaltour", pin:"1356", llamaA:["sgtoapazaa"] },
+  { id:"sgtoapazaa", nivel:8, grado:"SGTO. APAZA A.", nombre:"(VERIFICAR DATO)", cargo:"Cadena AZUL · Nº8", tel:"67451329", telAlt:"", reportaA:"sgtocardenas", pin:"1329", llamaA:["sgtorojas"] },
+  { id:"sgtorojas", nivel:9, grado:"SGTO. ROJAS", nombre:"(VERIFICAR DATO)", cargo:"Cadena AZUL · Nº9", tel:"67098512", telAlt:"", reportaA:"sgtoapazaa", pin:"8512", llamaA:["virginiapanant"] },
+  { id:"virginiapanant", nivel:10, grado:"E.C. Apad. I", nombre:"Virginia Pananty Garcia", cargo:"Cadena AZUL · Nº10", tel:"73369499", telAlt:"", reportaA:"sgtorojas", pin:"9499", llamaA:["antoniaquispem"] },
+  { id:"antoniaquispem", nivel:11, grado:"E.C. Apad. IV", nombre:"Antonia Quispe Mamani", cargo:"Cadena AZUL · Nº11", tel:"63742078", telAlt:"", reportaA:"virginiapanant", pin:"2078", llamaA:["armincruzrivas"] },
+  { id:"armincruzrivas", nivel:12, grado:"Sof. 2do. DEPSS.", nombre:"Armin Cruz Rivas", cargo:"Cadena AZUL · Nº12", tel:"68937900", telAlt:"", reportaA:"antoniaquispem", pin:"7900", llamaA:["armincruzrivas2"] },
+  { id:"armincruzrivas2", nivel:13, grado:"Sof. 2do. DEPSS.", nombre:"Armin Cruz Rivas", cargo:"Cadena AZUL · Nº13", tel:"68937900", telAlt:"", reportaA:"armincruzrivas", pin:"7900", llamaA:[] },
+];
+
+const MENSAJE_TIPO = "Habla [TU NOMBRE] de ESCONBOL. Se activa el Plan de Llamadas \"TARAIRI\" (Anexo D al Plan de Operaciones \"BOQUERÓN\" N° 01/26) por [MOTIVO]. Preséntese de inmediato en [PUNTO DE REUNIÓN] con uniforme de campaña. Confirme que recibió este mensaje.";
+
+const byId = id => PEOPLE.find(p => p.id === id);
+const origin = window.location.href.split('#')[0];
+const qrUrl = id => origin + "#/i/" + id;
+
+/* ---------- estado local (solo en esta sesión, sin sincronizar) ---------- */
+const localStatus = {}; // { instructorId: { contactId: 'ok'|'no' } }
+function getLocalStatus(instructorId){
+  return localStatus[instructorId] || {};
+}
+function setLocalStatus(instructorId, contactId, status){
+  if(!localStatus[instructorId]) localStatus[instructorId] = {};
+  localStatus[instructorId][contactId] = status;
+}
+
+/* ---------- routing ---------- */
+function currentRoute(){
+  const h = window.location.hash;
+  const m = h.match(/^#\/i\/(.+)$/);
+  if(m) return {view:"card", id:m[1]};
+  return {view: window.__view || "dir"};
+}
+window.addEventListener("hashchange", render);
+
+function goto(view){
+  window.__view = view;
+  window.location.hash = "";
+  render();
+}
+
+/* ---------- render root ---------- */
+async function render(){
+  const route = currentRoute();
+  const app = document.getElementById("app");
+  let body = "";
+  if(route.view === "card"){
+    body = await renderCard(route.id);
+  } else if(route.view === "cards"){
+    body = renderCardsPrint();
+  } else {
+    body = renderDirectory();
+  }
+
+  app.innerHTML = `
+    <div class="topbar">
+      <div><div class="unit">Comando de Unidades Dependientes del Ejército</div>
+      <div class="title">ESCONBOL · Plan de Llamadas</div></div>
+      <div class="badge">CC.UU.DD.E.</div>
+    </div>
+    <div class="wrap">
+      ${route.view === "card" ? "" : `
+      <div class="nav no-print">
+        <button data-v="dir" class="${route.view==='dir'?'active':''}">Directorio / Árbol</button>
+        <button data-v="cards" class="${route.view==='cards'?'active':''}">Tarjetas para imprimir</button>
+      </div>`}
+      ${body}
+    </div>
+  `;
+  if(route.view !== "card"){
+    document.querySelectorAll(".nav button").forEach(b=>{
+      b.onclick = () => goto(b.dataset.v);
+    });
+  }
+  if(route.view === "cards"){
+    PEOPLE.forEach(p=>{
+      const el = document.getElementById("qr-"+p.id);
+      if(el) new QRCode(el, {text: qrUrl(p.id), width:96, height:96, colorDark:"#14181A", colorLight:"#ffffff"});
+    });
+  }
+  if(route.view === "card"){
+    const el = document.getElementById("qr-self");
+    if(el) new QRCode(el, {text: qrUrl(route.id), width:70, height:70, colorDark:"#14181A", colorLight:"#ffffff"});
+  }
+}
+
+/* ---------- PIN gate (in-memory only, resets each visit) ---------- */
+const unlocked = new Set();
+
+function renderLock(p){
+  return `
+    <div class="idcard" style="text-align:center;">
+      <div class="grado">Acceso protegido</div>
+      <div class="nombre" style="font-size:20px;">${p.grado} ${p.nombre}</div>
+      <div class="cargo">Ingresa tu PIN para ver tu tarjeta</div>
+    </div>
+    <div class="block" style="max-width:320px;margin:0 auto;">
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
+        style="width:100%;font-family:'Roboto Mono',monospace;font-size:22px;letter-spacing:.3em;text-align:center;
+        background:var(--panel-2);border:1px solid var(--line);color:var(--ink);border-radius:2px;padding:12px;margin-bottom:12px;">
+      <button class="report-btn" id="pinBtn">Ingresar</button>
+      <div class="report-sent" id="pinErr" style="display:none;color:var(--alert);">PIN incorrecto. Intenta de nuevo.</div>
+    </div>
+  `;
+}
+
+function wireLock(id){
+  const input = document.getElementById("pinInput");
+  const btn = document.getElementById("pinBtn");
+  const err = document.getElementById("pinErr");
+  const p = byId(id);
+  const tryUnlock = () => {
+    if(input.value === p.pin){
+      unlocked.add(id);
+      render();
+    } else {
+      err.style.display = "block";
+      input.value = "";
+      input.focus();
+    }
+  };
+  btn.onclick = tryUnlock;
+  input.onkeydown = (e) => { if(e.key === "Enter") tryUnlock(); };
+  input.focus();
+}
+
+/* ---------- personalized card view ---------- */
+async function renderCard(id){
+  const p = byId(id);
+  if(!p){
+    return `<div class="note"><b>Tarjeta no encontrada.</b> El identificador <code>${id}</code> no existe en el directorio.</div>`;
+  }
+  if(!unlocked.has(id)){
+    setTimeout(()=>wireLock(id), 0);
+    return renderLock(p);
+  }
+  const jefe = p.reportaA ? byId(p.reportaA) : null;
+  const mine = getLocalStatus(p.id);
+
+  const contactsHtml = p.llamaA.length === 0
+    ? `<div class="note" style="margin:0;">Este cargo no tiene subordinados asignados en el plan de llamadas. Su función es confirmar recepción a <b>${jefe?jefe.nombre:'—'}</b>.</div>`
+    : p.llamaA.map(cid=>{
+        const c = byId(cid);
+        const st = mine[cid];
+        return `
+        <div class="contact-row">
+          <div class="contact-info">
+            <div class="cn">${c.grado} ${c.nombre}</div>
+            <div class="cp">${c.tel} · alt. ${c.telAlt}</div>
+          </div>
+          <div class="status-btns" data-cid="${cid}">
+            <button class="ok ${st==='ok'?'selected':''}" data-s="ok">CONTACTADO</button>
+            <button class="no ${st==='no'?'selected':''}" data-s="no">NO CONTESTA</button>
+          </div>
+        </div>`;
+      }).join("");
+
+  const total = p.llamaA.length;
+  const done = p.llamaA.filter(cid => mine[cid]).length;
+  const pct = total ? Math.round(done/total*100) : 100;
+
+  const html = `
+    <div class="idcard">
+      <div class="grado">${p.grado}</div>
+      <div class="nombre">${p.nombre}</div>
+      <div class="cargo">${p.cargo}</div>
+      <div class="rolebar">
+        <span>NIVEL ${p.nivel}</span>
+        <span>ID ${p.id.toUpperCase()}</span>
+        <span id="qr-self" style="padding:0;border:none;background:none;"></span>
+      </div>
+    </div>
+
+    ${p.id === "of-servicio" ? `
+    <div class="note" style="margin-bottom:16px;">Según nota del flujograma original: además de iniciar las 6 cadenas, el Cmte. de Guardia debe llamar <b>directamente</b>, como respaldo, al último de cada columna: <b>Sgto. Mamani B. (Rojo, VERIFICAR DATO)</b>, <b>Sbtte. Terrazas (Amarillo, VERIFICAR DATO)</b>, <b>Sgto. Lima (Verde, 63044565)</b>, <b>Sgto. Incapoma (Blanco, 73540137)</b>, <b>Sgto. Alcón (Negro, 67006691)</b>, <b>Sof. Cruz (Azul, 68937900)</b>.</div>` : ""}
+    <div class="block">
+      <h3>Si te activan</h3>
+      ${jefe
+        ? `<div class="contact-row"><div class="contact-info"><div class="cn">${jefe.grado} ${jefe.nombre}</div><div class="cp">${jefe.tel}</div></div><span class="pill">Te reporta</span></div>`
+        : `<div class="contact-info">Punto de entrada del plan — no reporta a nadie más.</div>`}
+    </div>
+
+    <div class="block">
+      <h3>Guion estandarizado de llamada</h3>
+      <div class="script-box"><span class="lbl">Repite este mensaje, igual, a cada persona:</span>${MENSAJE_TIPO}</div>
+    </div>
+
+    ${total > 0 ? `
+    <div class="block">
+      <h3>Tú debes llamar a</h3>
+      <div class="progress-wrap" style="margin-bottom:14px;">
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="progress-num">${done}/${total}</div>
+      </div>
+      ${contactsHtml}
+      <button class="report-btn no-print" id="reportBtn">Copiar reporte para WhatsApp / radio</button>
+      <div class="report-sent" id="reportMsg" style="display:none;">✓ Reporte copiado — pégalo y envíalo a tu superior</div>
+    </div>` : `<div class="block">${contactsHtml}</div>`}
+
+    <div class="note no-print">Esta vista es personal de <b>${p.nombre}</b>. El marcado de CONTACTADO/NO CONTESTA es solo de apoyo mientras llamas — no se guarda ni se sincroniza; repórtalo por radio o WhatsApp a tu superior como corresponde.</div>
+
+    <button class="report-btn no-print" id="goDirBtn" style="background:var(--panel-2);color:var(--ink);border:1px solid var(--line);">Ver directorio completo</button>
+  `;
+
+  setTimeout(()=>{
+    document.querySelectorAll("#app .status-btns button").forEach(btn=>{
+      btn.onclick = () => {
+        const row = btn.closest(".status-btns");
+        const cid = row.dataset.cid;
+        setLocalStatus(p.id, cid, btn.dataset.s);
+        render();
+      };
+    });
+    const rb = document.getElementById("reportBtn");
+    if(rb) rb.onclick = () => {
+      const lines = [`REPORTE DE ACTIVACIÓN — ${p.grado} ${p.nombre} (${p.cargo})`, `Contactados: ${done}/${total}`, ""];
+      p.llamaA.forEach(cid=>{
+        const c = byId(cid);
+        const st = mine[cid];
+        const mark = st === "ok" ? "✅" : st === "no" ? "❌ (no contesta)" : "⬜ (pendiente)";
+        lines.push(`${mark} ${c.grado} ${c.nombre}`);
+      });
+      const text = lines.join("\n");
+      if(navigator.clipboard){
+        navigator.clipboard.writeText(text).then(()=>{
+          document.getElementById("reportMsg").style.display = "block";
+        }).catch(()=>{ prompt("Copia manualmente este reporte:", text); });
+      } else {
+        prompt("Copia manualmente este reporte:", text);
+      }
+    };
+    const gd = document.getElementById("goDirBtn");
+    if(gd) gd.onclick = () => goto("dir");
+  }, 0);
+
+  return html;
+}
+
+/* ---------- directory table ---------- */
+function renderDirectory(){
+  const nodes = PEOPLE.map(p=>{
+    return `<div class="tree-node lvl-${p.nivel > 2 ? 2 : p.nivel}">
+      <span class="dot"></span>
+      <span class="tn">${p.grado} ${p.nombre}</span>
+      ${p.llamaA.length>0 ? `<span class="tc">llama a ${p.llamaA.length} persona(s)</span>` : ""}
+    </div>`;
+  }).join("");
+  const rows = PEOPLE.map(p=>{
+    const jefe = p.reportaA ? byId(p.reportaA).nombre : "—";
+    return `<tr>
+      <td>${p.grado}</td>
+      <td>${p.nombre}</td>
+      <td>${p.cargo}</td>
+      <td class="mono">${p.tel}</td>
+      <td class="mono">${p.telAlt}</td>
+      <td>${jefe}</td>
+      <td><span class="pill">Nivel ${p.nivel}</span></td>
+    </tr>`;
+  }).join("");
+  return `
+    <h2 class="section-title">Árbol de llamadas · Plan "TARAIRI"</h2>
+    <div class="note">Datos reales cargados desde el flujograma y la lista de personal de ESCONBOL. Los registros marcados <b>(VERIFICAR DATO)</b> no coincidieron entre ambos documentos originales y deben confirmarse antes de imprimir las tarjetas definitivas.</div>
+    <div class="tree" style="margin-bottom:28px;">${nodes}</div>
+    <h2 class="section-title">Directorio completo</h2>
+    <table class="dir">
+      <thead><tr><th>Grado</th><th>Nombre</th><th>Cargo</th><th>Tel.</th><th>Alt.</th><th>Reporta a</th><th>Nivel</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+/* ---------- printable cards ---------- */
+function renderCardsPrint(){
+  const cards = PEOPLE.map(p => `
+    <div class="card">
+      <div class="top"><span class="unitname">ESCONBOL</span><span class="idn">${p.id.toUpperCase()}</span></div>
+      <div class="body">
+        <div class="qr" id="qr-${p.id}"></div>
+        <div class="who">
+          <div class="nm">${p.nombre}</div>
+          <div class="gr">${p.grado} · Nivel ${p.nivel}</div>
+          <div class="cg">${p.cargo}</div>
+        </div>
+      </div>
+    </div>
+  `).join("");
+  return `
+    <h2 class="section-title">Tarjetas para imprimir</h2>
+    <div class="note no-print">Cada QR apunta a la vista personal de esa persona. Usa Ctrl/Cmd+P para imprimir esta sección en tarjetas.</div>
+    <div class="cards-grid">${cards}</div>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
